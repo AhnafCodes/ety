@@ -511,7 +511,14 @@ function computeIgnoredLines(directives, totalOriginalLines) {
 // identical between original and virtual, and the entire source map is two
 // line-number maps. Injected lines carry the owning // T: comment span so
 // diagnostics originating there can be remapped onto editable text.
-export function transformDocument(source, annotations) {
+//
+// `implicitDecls` ([{ line, type }], from implicitTypes.js) are un-annotated
+// literal declarations: each is projected as if it carried `// T: <type>`
+// (`const k = 10` reads as `const k = 10 // T: number`). Any real annotation
+// on the same line wins. Their injected line has kind 'implicit' and NO
+// commentRange — there is no `// T:` text for a diagnostic or completion to
+// land on — so diagnostics there fall back to the code-line mapping.
+export function transformDocument(source, annotations, implicitDecls = []) {
     const lines = source.split('\n');
     const totalOriginalLines = lines.length;
 
@@ -716,6 +723,16 @@ export function transformDocument(source, annotations) {
         });
     }
 
+    // Implicit base types: only on lines no real annotation already claims
+    // (an explicit `// T:` — or a descriptor block — always wins).
+    const claimedLines = new Set(withLines.map(a => a.originalLine));
+    for (const u of units) claimedLines.add(u.originalLine);
+    for (const { line, type } of implicitDecls) {
+        if (claimedLines.has(line) || line < 0 || line >= totalOriginalLines) continue;
+        claimedLines.add(line);
+        units.push({ originalLine: line, implicit: true, lines: [{ text: `/** @type {${type}} */` }] });
+    }
+
     units.sort((a, b) => a.originalLine - b.originalLine);
 
     for (const unit of units) {
@@ -737,7 +754,7 @@ export function transformDocument(source, annotations) {
             // lives. This delayed mapping is intentional; adding oToV here would
             // off-by-one every hover. Trust the math.
             vToO.set(vLine, unit.originalLine);
-            lineKind.set(vLine, { kind: 'jsdoc', commentRange });
+            lineKind.set(vLine, unit.implicit ? { kind: 'implicit' } : { kind: 'jsdoc', commentRange });
             virtualLines.push(text);
             vLine++;
         }

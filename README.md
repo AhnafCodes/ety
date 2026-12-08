@@ -65,6 +65,16 @@ Placement is strict — the parser never looks *above* a node:
 - **Rule 1 (trailing):** variables, properties, and types use a trailing `// T:` on the *same line*, after the statement ends.
 - **Rule 2 (inside-block):** functions and classes use `// T:` on the *first line inside* the body.
 
+**Implicit base types.** A declaration with no `// T:` and a plain literal initializer is read as if it were annotated with the literal's base type. Without this, TypeScript would give a `const` its literal type (`10`).
+
+```javascript
+const k = 10;      // read as: const k = 10; // T: number
+const s = 'hi';    // read as: const s = 'hi'; // T: string
+const on = true;   // read as: const on = true; // T: boolean
+```
+
+This only applies to single-declarator `let`/`const`/`var` statements initialized with a number, bigint, string, template string without `${}`, or boolean literal. An explicit `// T:` or a JSDoc block on the declaration takes precedence, so `const k = 10; // T: 10 | 20` stays a union.
+
 Imports get their own form, hoisted to the top of the virtual document:
 
 ```javascript

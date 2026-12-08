@@ -13,6 +13,7 @@ import { LineIndex, hasTrailingLineComment, transformDocument } from './transfor
 import { tsCategoryToSeverity, resolveModuleName } from './tsHost.js';
 import { detectScriptHost, extractScriptProjection, hostScriptPath } from './embedded.js';
 import { collectShadowDocs } from './shadowDocs.js';
+import { findImplicitDeclarations } from './implicitTypes.js';
 
 export const DEBOUNCE_MS = 200;
 
@@ -139,7 +140,7 @@ function collectAndMergeShadowDocs(state, deps, containingFile, importAnnotation
             isKnown: p => state.virtualDocs.has(p) || state.shadowDocs.has(p),
             readFile: ts.sys.readFile,
             parseEty: deps.parse_ety,
-            transformDocument,
+            transformDocument: (src, anns) => transformDocument(src, anns, findImplicitDeclarations(src)),
             resolveModuleName,
         });
         for (const [shadowPath, virtualSource] of shadows) {
@@ -170,7 +171,8 @@ export function processDocument(state, deps, document) {
             ? extractScriptProjection(document.getText(), hostKind).jsSource
             : document.getText();
         const annotations = deps.parse_ety(source);
-        const { virtualSource, vToO, oToV, lineKind, ignoredLines, annotatedLines } = transformDocument(source, annotations);
+        const { virtualSource, vToO, oToV, lineKind, ignoredLines, annotatedLines } =
+            transformDocument(source, annotations, findImplicitDeclarations(source));
         state.virtualDocs.set(path, virtualSource);
         state.lineMaps.set(path, {
             vToO, oToV, lineKind, ignoredLines, annotatedLines,
@@ -240,7 +242,8 @@ export function pushDiagnostics(state, deps, path) {
 
             const k = lineKind.get(vStart.line) ?? { kind: 'code' };
             let range;
-            if (k.kind === 'code') {
+            // 'implicit' lines (inferred base type, no // T: text) map like code.
+            if (k.kind === 'code' || !k.commentRange) {
                 range = {
                     start: { line: vToO.get(vStart.line) ?? vStart.line, character: vStart.character },
                     end:   { line: vToO.get(vEnd.line)   ?? vEnd.line,   character: vEnd.character },
