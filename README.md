@@ -169,6 +169,53 @@ The pre-built distribution packages for the editor plugins are available in the 
 - **JetBrains (IntelliJ, WebStorm, PyCharm):** Install [`client-jetbrains/build/distributions/ety-jetbrains-0.0.2.zip`](client-jetbrains/build/distributions/ety-jetbrains-0.0.2.zip) via the *Install Plugin from Disk...* action.
 - **Neovim:** There is no packaged file. Install directly via your plugin manager (e.g., `lazy.nvim`) pointing to the [`client-neovim`](client-neovim) directory. See the [Neovim client README](client-neovim/README.md) for details.
 
+## Checking in CI (`ety check`)
+
+`ety check` type-checks your `// T:` annotations from the command line — the CI counterpart of the editor plugins, like `tsc --noEmit` for TypeScript. It runs the same pipeline as the language server, so it reports exactly the errors the editor shows, on the same lines (`// T: ignore` included).
+
+```bash
+npm run build:parser            # once: the CLI loads the native parser
+npm run check                   # check the current directory
+npm run check -- src lib/a.js   # check specific directories and/or files
+```
+
+```
+src/user.js:12:1 - error: Type 'string' is not assignable to type 'number'.
+
+Checked 24 files: 1 error, 0 warnings.
+```
+
+Directories are searched for `.js`, `.jsx`, `.mjs`, `.cjs` and `.html` files; `node_modules` and dot-directories are skipped. All files are checked together as one program, so `// T: import` types resolve between them (and from imported files outside the list).
+
+| Option | Meaning |
+|--------|---------|
+| `--format pretty` | `file:line:col - severity: message` (default) |
+| `--format json` | machine-readable summary + diagnostics, 1-based positions |
+| `--format github` | GitHub Actions annotations: errors appear inline on the PR diff. Chosen automatically when `GITHUB_ACTIONS` is set |
+| `--hosts html,jsp` | which host files' `<script>` blocks to check (default: `html`) |
+| `--warnings-as-errors` | fail on warnings too |
+
+Exit codes: `0` clean, `1` type errors found, `2` usage or setup problem (unknown option, missing path, unreadable file, native parser not built).
+
+### GitHub Actions
+
+The CLI isn't published to npm yet and only a macOS parser binary is prebuilt, so a CI job builds the parser from a checkout of this repo first:
+
+```yaml
+jobs:
+  ety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:parser
+      - run: npm run check -- src   # errors show up as PR annotations
+```
+
 ## Project layout
 
 ```
@@ -178,6 +225,8 @@ server/              Node LSP server
   src/tsHost.js        TypeScript Language Service host
   src/handlers.js      diagnostics + hover, as pure (state, deps) functions
   src/main.js          connection wiring only
+  src/check.js         `ety check` core: file discovery, batch check, output formats
+  src/cli.js           `ety check` command-line entry point
 client/              VS Code extension (launches the server over IPC)
 fixtures/            contract (napi boundary), transform (golden), workspace (e2e)
 ```
@@ -192,6 +241,7 @@ npm run build:parser   # compiles the Rust napi addon (requires the Rust toolcha
 npm test               # 120 Node unit/integration tests (vitest)
 cargo test --manifest-path crates/ety-parser/Cargo.toml   # 20 Rust tests
 npm run test:e2e       # 5 end-to-end tests in a real VS Code (downloads VS Code once)
+npm run check -- fixtures/workspace   # run the ety check CLI (these fixtures fail on purpose)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all three layers on every push; e2e runs headless under xvfb on Linux.
@@ -235,13 +285,10 @@ saved files, so `let test = 1 // T: number` then `test = "hello"` squiggles
 without ever hitting disk.
 
 Edited `client/` or `server/` code? Reload the dev host with <kbd>Cmd/Ctrl+R</kbd>.
-Breakpoints work in both the client and the forked server process. One gotcha:
-imported files must be **open** for their types to resolve (see v1 limitations),
-so if a hover comes up empty, open the file the type is declared in.
+Breakpoints work in both the client and the forked server process.
 
 ## v1 limitations
 
-- **Imported files must be open** for their types to resolve. (Closed files are read raw from disk without their annotations; v2 plans *transform-on-read*.)
 - **No autocompletion inside `// T:`** — completion would land in comment trivia in the virtual document. Hover and diagnostics are the core and don't depend on it.
 
 ## FAQ / Known Behavior

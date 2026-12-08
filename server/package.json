@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "main": "./src/main.js",
+  "bin": {
+    "ety": "./src/cli.js"
+  },
   "scripts": {
     "test": "vitest run"
   },
