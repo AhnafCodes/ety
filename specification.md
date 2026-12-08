@@ -1859,8 +1859,8 @@ Ety has **no standalone CLI** — there is nothing to `generate`, `clean`, `inje
 
 | Editor | Distribution |
 |--------|--------------|
-| VS Code | `client/ety-client-0.0.1.vsix` — *Extensions: Install from VSIX…* |
-| JetBrains (IntelliJ, WebStorm, PyCharm) | `client-jetbrains/build/distributions/ety-jetbrains-0.0.1.zip` — *Install Plugin from Disk…* |
+| VS Code | `client/ety-client-0.0.2.vsix` — *Extensions: Install from VSIX…* |
+| JetBrains (IntelliJ, WebStorm, PyCharm) | `client-jetbrains/build/distributions/ety-jetbrains-0.0.2.zip` — *Install Plugin from Disk…* |
 | Neovim | Install the `client-neovim` directory via your plugin manager (e.g. `lazy.nvim`) |
 
 Once the plugin is active, open any `.js`/`.jsx` file (or a configured `<script>` host) and ety attaches automatically — diagnostics and hovers appear live as you type, including on unsaved `untitled:` buffers.

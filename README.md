@@ -165,8 +165,8 @@ a type literally named `ignored` is still a normal annotation.
 
 The pre-built distribution packages for the editor plugins are available in the repository:
 
-- **VS Code:** Install [`client/ety-client-0.0.1.vsix`](client/ety-client-0.0.1.vsix) via the *Extensions: Install from VSIX...* command.
-- **JetBrains (IntelliJ, WebStorm, PyCharm):** Install [`client-jetbrains/build/distributions/ety-jetbrains-0.0.1.zip`](client-jetbrains/build/distributions/ety-jetbrains-0.0.1.zip) via the *Install Plugin from Disk...* action.
+- **VS Code:** Install [`client/ety-client-0.0.2.vsix`](client/ety-client-0.0.2.vsix) via the *Extensions: Install from VSIX...* command.
+- **JetBrains (IntelliJ, WebStorm, PyCharm):** Install [`client-jetbrains/build/distributions/ety-jetbrains-0.0.2.zip`](client-jetbrains/build/distributions/ety-jetbrains-0.0.2.zip) via the *Install Plugin from Disk...* action.
 - **Neovim:** There is no packaged file. Install directly via your plugin manager (e.g., `lazy.nvim`) pointing to the [`client-neovim`](client-neovim) directory. See the [Neovim client README](client-neovim/README.md) for details.
 
 ## Project layout
